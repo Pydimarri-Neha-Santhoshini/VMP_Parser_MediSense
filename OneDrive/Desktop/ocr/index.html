@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VMP Parser — Vernacular Medical Prescription Parser</title>
+  <meta name="description" content="AI-powered prescription reader that extracts, explains, and speaks your medical prescriptions in Telugu and Hindi." />
+  <link rel="stylesheet" href="index.css" />
+  <style>
+    /* ── Landing Page Specific ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 5% 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-content { max-width: 780px; }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      max-width: 580px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.8;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 3.5rem;
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-item { text-align: center; }
+    .stat-value {
+      font-family: 'Poppins', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--emerald), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; }
+
+    /* ── How It Works ── */
+    .how-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .how-step-icon {
+      width: 70px; height: 70px;
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .icon-emerald { background: rgba(0, 200, 150, 0.1); border: 1px solid rgba(0, 200, 150, 0.2); }
+    .icon-gold    { background: rgba(255, 209, 102, 0.1); border: 1px solid rgba(255, 209, 102, 0.2); }
+    .icon-blue    { background: rgba(74, 144, 226, 0.1); border: 1px solid rgba(74, 144, 226, 0.2); }
+
+    .how-step h3 { font-size: 1.1rem; }
+    .how-step p  { font-size: 0.9rem; }
+
+    /* ── Feature cards ── */
+    .feature-card {
+      padding: 2rem;
+      transition: var(--transition);
+    }
+    .feature-card:hover { transform: translateY(-6px); }
+
+    .feature-icon {
+      font-size: 2.4rem;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    /* ── Languages ── */
+    .lang-card {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .lang-flag {
+      font-size: 2.5rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Hero visual ring ── */
+    .hero-ring {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 2rem;
+    }
+
+    .hero-ring-inner {
+      width: 100px; height: 100px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, var(--emerald), var(--gold));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+      box-shadow: 0 0 60px rgba(0, 200, 150, 0.4);
+      animation: hero-glow 3s ease-in-out infinite;
+    }
+
+    @keyframes hero-glow {
+      0%, 100% { box-shadow: 0 0 40px rgba(0,200,150,0.4); }
+      50%       { box-shadow: 0 0 80px rgba(0,200,150,0.6), 0 0 120px rgba(255,209,102,0.2); }
+    }
+
+    .hero-ring::before, .hero-ring::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 200, 150, 0.2);
+      animation: ring-expand 3s ease-in-out infinite;
+    }
+    .hero-ring::before {
+      inset: -20px;
+      animation-delay: 0s;
+    }
+    .hero-ring::after {
+      inset: -40px;
+      animation-delay: 1.5s;
+    }
+
+    @keyframes ring-expand {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50%       { transform: scale(1.05); opacity: 0.1; }
+    }
+
+    /* ── CTA Banner ── */
+    .cta-banner {
+      background: linear-gradient(135deg, rgba(0, 200, 150, 0.12), rgba(255, 209, 102, 0.08));
+      border: 1px solid rgba(0, 200, 150, 0.2);
+      border-radius: var(--radius-xl);
+      padding: 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-banner::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(0,200,150,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .cta-banner h2 { margin-bottom: 1rem; }
+    .cta-banner p  { margin-bottom: 2rem; }
+  </style>
+</head>
+<body>
+
+<!-- Animated background orbs -->
+<div class="bg-orbs">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+  <a href="/" class="nav-logo">
+    <div class="nav-logo-icon">💊</div>
+    <span class="nav-logo-text">VMP<span>Parser</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#languages">Languages</a></li>
+  </ul>
+  <a href="/app" class="btn btn-primary btn-sm">Launch App →</a>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero" id="home">
+  <div class="hero-content fade-in">
+    <div class="hero-ring">
+      <div class="hero-ring-inner">💊</div>
+    </div>
+
+    <div class="hero-eyebrow">
+      <span class="badge badge-emerald"><span class="pulse-dot"></span> AI-Powered</span>
+      <span class="badge badge-gold">Healthcare · #22</span>
+    </div>
+
+    <h1>
+      Your Prescription,<br />
+      <span class="gradient-text">In Your Language</span>
+    </h1>
+
+    <p>
+      Upload any handwritten or digital prescription. Our AI reads it,
+      explains it simply, translates it to <strong>Telugu or Hindi</strong>,
+      and even reads it aloud — so no one is left confused about their medicine.
+    </p>
+
+    <div class="hero-cta">
+      <a href="/app" class="btn btn-primary btn-lg" id="cta-launch">
+        🚀 Start Parsing Now
+      </a>
+      <a href="#how-it-works" class="btn btn-secondary btn-lg">
+        See How It Works
+      </a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-value">OCR</div>
+        <div class="stat-label">Text Extraction</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">LLM</div>
+        <div class="stat-label">AI Explanation</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">TTS</div>
+        <div class="stat-label">Voice Output</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">2+</div>
+        <div class="stat-label">Indian Languages</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="section" id="features">
+  <div class="section-header">
+    <span class="badge badge-emerald">Capabilities</span>
+    <h2 style="margin-top:1rem;">Everything You Need</h2>
+    <p>A complete pipeline from prescription image to understandable, spoken explanation.</p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card feature-card">
+      <span class="feature-icon">🔍</span>
+      <h3>Smart OCR</h3>
+      <p>Powered by Tesseract — extracts text from handwritten and printed prescriptions with high accuracy.</p>
+    </div>
+    <div class="card feature-card">
+      <span class="feature-icon">🤖</span>
+      <h3>AI Explanation</h3>
+      <p>Google Gemini LLM simplifies complex medical terms into plain, easy-to-understand language.</p>
+    </div>
+    <div class="card feature-card">
+      <span class="feature-icon">🌐</span>
+      <h3>Multilingual</h3>
+      <p>Translates and explains prescriptions in Telugu (తెలుగు) and Hindi (हिंदी) for regional accessibility.</p>
+    </div>
+    <div class="card feature-card">
+      <span class="feature-icon">🔊</span>
+      <h3>Voice Output</h3>
+      <p>Converts the explanation to speech using gTTS — perfect for patients with low literacy or visual impairments.</p>
+    </div>
+    <div class="card feature-card">
+      <span class="feature-icon">⚡</span>
+      <h3>Instant Results</h3>
+      <p>Real-time processing with a smooth, animated interface. Upload → Extract → Explain → Speak in seconds.</p>
+    </div>
+    <div class="card feature-card">
+      <span class="feature-icon">🏥</span>
+      <h3>Rural Healthcare</h3>
+      <p>Designed to bridge the gap between medical professionals and rural communities across India.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="section" id="how-it-works" style="background: rgba(17,34,64,0.3);">
+  <div class="section-header">
+    <span class="badge badge-gold">Workflow</span>
+    <h2 style="margin-top:1rem;">How It Works</h2>
+    <p>Four simple steps from prescription to understanding.</p>
+  </div>
+
+  <div class="grid-2" style="max-width:780px; margin:0 auto;">
+    <div class="how-step card" style="padding:2rem;">
+      <div class="how-step-icon icon-emerald">📤</div>
+      <h3>1. Upload</h3>
+      <p>Drag & drop or select a photo of your prescription — handwritten or printed.</p>
+    </div>
+    <div class="how-step card" style="padding:2rem;">
+      <div class="how-step-icon icon-gold">🔍</div>
+      <h3>2. Extract</h3>
+      <p>Tesseract OCR reads the prescription and extracts all visible text instantly.</p>
+    </div>
+    <div class="how-step card" style="padding:2rem;">
+      <div class="how-step-icon icon-blue">🧠</div>
+      <h3>3. Explain</h3>
+      <p>Gemini AI explains each medicine — what it is, dosage instructions, and warnings — in your language.</p>
+    </div>
+    <div class="how-step card" style="padding:2rem;">
+      <div class="how-step-icon icon-emerald">🔊</div>
+      <h3>4. Listen</h3>
+      <p>Press play and hear the complete explanation spoken aloud in Telugu, Hindi, or English.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── LANGUAGES ── -->
+<section class="section" id="languages">
+  <div class="section-header">
+    <span class="badge badge-emerald">Language Support</span>
+    <h2 style="margin-top:1rem;">Speak Your Language</h2>
+    <p>Supporting the languages spoken by over 700 million Indians.</p>
+  </div>
+
+  <div class="grid-3" style="max-width:900px; margin:0 auto;">
+    <div class="card lang-card">
+      <span class="lang-flag">🇮🇳</span>
+      <div>
+        <h3 style="font-size:1rem;">English</h3>
+        <p style="font-size:0.85rem;">Plain language medical explanations</p>
+      </div>
+    </div>
+    <div class="card lang-card">
+      <span class="lang-flag">🏛️</span>
+      <div>
+        <h3 style="font-size:1rem;">తెలుగు</h3>
+        <p style="font-size:0.85rem;">Telugu — 82 million speakers</p>
+      </div>
+    </div>
+    <div class="card lang-card">
+      <span class="lang-flag">🌸</span>
+      <div>
+        <h3 style="font-size:1rem;">हिंदी</h3>
+        <p style="font-size:0.85rem;">Hindi — 600 million speakers</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA BANNER ── -->
+<section class="section">
+  <div class="cta-banner">
+    <h2>Ready to Parse Your Prescription?</h2>
+    <p>Free to use. No account required. Just upload and understand.</p>
+    <a href="/app" class="btn btn-primary btn-lg">
+      🚀 Open the Parser
+    </a>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <p>
+    VMP Parser · Vernacular Medical Prescription Parser · Built with 
+    <span style="color:var(--danger);">♥</span> for rural India using 
+    Python · Flask · Tesseract · Gemini · gTTS
+  </p>
+  <p style="margin-top:0.5rem; font-size:0.8rem;">
+    ⚠️ This tool is for informational purposes only. Always consult your doctor or pharmacist.
+  </p>
+</footer>
+
+<script>
+  // Navbar scroll effect
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 50);
+  });
+
+  // Intersection Observer for fade-in animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('fade-in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.card, .how-step, .lang-card, .cta-banner').forEach(el => {
+    observer.observe(el);
+  });
+
+  // Smooth nav link active state
+  document.querySelectorAll('.nav-links a').forEach(link => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-links a').forEach(l => l.classList.remove('active'));
+      link.classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>

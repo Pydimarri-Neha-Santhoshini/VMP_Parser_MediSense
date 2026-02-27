@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VMP Parser — Prescription Analyzer</title>
+    <meta name="description" content="Parse, explain, and hear your medical prescription in your language." />
+    <link rel="stylesheet" href="index.css" />
+    <style>
+        /* ── App Page Layout ── */
+        .app-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+            padding-top: 68px;
+            /* navbar height */
+        }
+
+        @media (max-width: 900px) {
+            .app-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            background: var(--navy2);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 2rem 1.5rem;
+            position: sticky;
+            top: 68px;
+            height: calc(100vh - 68px);
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .sidebar-section {
+            margin-bottom: 2rem;
+        }
+
+        .sidebar-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+            padding-left: 0.5rem;
+        }
+
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition-fast);
+            font-size: 0.9rem;
+            color: var(--muted);
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+
+        .sidebar-nav-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--light);
+        }
+
+        .sidebar-nav-item.active {
+            background: rgba(0, 200, 150, 0.1);
+            color: var(--emerald);
+        }
+
+        .sidebar-icon {
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .api-status {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .api-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            padding: 0.3rem 0;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-dot.ok {
+            background: var(--emerald);
+            box-shadow: 0 0 6px var(--emerald);
+        }
+
+        .status-dot.warn {
+            background: var(--gold);
+            box-shadow: 0 0 6px var(--gold);
+        }
+
+        .status-dot.offline {
+            background: var(--danger);
+            box-shadow: 0 0 6px var(--danger);
+        }
+
+        /* ── Main App Area ── */
+        .app-main {
+            padding: 2.5rem 2.5rem 4rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .app-header {
+            margin-bottom: 2.5rem;
+        }
+
+        .app-header h2 {
+            font-size: 1.6rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .app-header p {
+            font-size: 0.9rem;
+        }
+
+        /* ── Upload + Config Row ── */
+        .config-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 700px) {
+            .config-row {
+                grid-template-columns: 1fr;
+            }
+
+            .app-main {
+                padding: 1.5rem 1rem 4rem;
+            }
+        }
+
+        /* ── Action Bar ── */
+        .action-bar {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        /* ── Results Grid ── */
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── Progress Bar ── */
+        .progress-bar-wrap {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--emerald), var(--gold));
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+
+        /* ── Highlight Keywords ── */
+        .highlight-medicine {
+            background: rgba(0, 200, 150, 0.15);
+            color: var(--emerald);
+            border-radius: 4px;
+            padding: 0 3px;
+            font-weight: 600;
+        }
+
+        /* ── Copy Button ── */
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            transition: var(--transition-fast);
+        }
+
+        .copy-btn:hover {
+            color: var(--emerald);
+            background: rgba(0, 200, 150, 0.08);
+        }
+
+        /* ── Image Preview Sidebar ── */
+        .image-preview-container {
+            display: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .image-preview-container.visible {
+            display: block;
+        }
+
+        /* ── Disclaimer ── */
+        .disclaimer {
+            margin-top: 2rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 107, 107, 0.07);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+            font-size: 0.8rem;
+            color: var(--muted);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- BG Orbs -->
+    <div class="bg-orbs">
+        <div class="orb orb-1" style="opacity:0.06;"></div>
+        <div class="orb orb-2" style="opacity:0.06;"></div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar scrolled" id="navbar">
+        <a href="/" class="nav-logo">
+            <div class="nav-logo-icon">💊</div>
+            <span class="nav-logo-text">VMP<span>Parser</span></span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/app" class="active">App</a></li>
+        </ul>
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <span class="badge badge-emerald" id="server-badge">
+                <span class="status-dot ok" style="width:6px;height:6px;margin-right:2px;"></span>
+                Connected
+            </span>
+            <button class="btn btn-ghost btn-sm" id="btn-reset" onclick="resetAll()">↺ Reset</button>
+        </div>
+    </nav>
+
+    <!-- ── APP LAYOUT ── -->
+    <div class="app-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-label">Navigation</div>
+                <button class="sidebar-nav-item active" onclick="scrollToSection('upload-section')">
+                    <span class="sidebar-icon">📤</span> Upload
+                </button>
+                <button class="sidebar-nav-item" onclick="scrollToSection('ocr-section')">
+                    <span class="sidebar-icon">🔍</span> OCR Result
+                </button>
+                <button class="sidebar-nav-item" onclick="scrollToSection('explain-section')">
+                    <span class="sidebar-icon">🤖</span> AI Explanation
+                </button>
+                <button class="sidebar-nav-item" onclick="scrollToSection('tts-section')">
+                    <span class="sidebar-icon">🔊</span> Voice Output
+                </button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-label">Language</div>
+                <div class="lang-toggle" style="flex-direction:column;gap:0.4rem;">
+                    <button class="lang-btn active" id="lang-en" onclick="setLanguage('English')">🇬🇧 English</button>
+                    <button class="lang-btn" id="lang-te" onclick="setLanguage('Telugu')">🏛️ తెలుగు</button>
+                    <button class="lang-btn" id="lang-hi" onclick="setLanguage('Hindi')">🌸 हिंदी</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-label">System Status</div>
+                <div class="api-status">
+                    <div class="api-status-row">
+                        <span>Backend</span>
+                        <div class="status-dot ok" id="dot-backend"></div>
+                    </div>
+                    <div class="api-status-row">
+                        <span>OCR Engine</span>
+                        <div class="status-dot warn" id="dot-ocr"></div>
+                    </div>
+                    <div class="api-status-row">
+                        <span>Gemini AI</span>
+                        <div class="status-dot warn" id="dot-gemini"></div>
+                    </div>
+                    <div class="api-status-row">
+                        <span>Voice TTS</span>
+                        <div class="status-dot warn" id="dot-tts"></div>
+                    </div>
+                </div>
+            </div>
+
+            <a href="/" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;margin-top:0.5rem;">
+                ← Back to Home
+            </a>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="app-main">
+
+            <!-- Header -->
+            <div class="app-header fade-in">
+                <div class="step-indicator" id="step-indicator">
+                    <div class="step-item">
+                        <div class="step-circle active" id="step-1">1</div>
+                        <span class="step-label">Upload</span>
+                    </div>
+                    <div class="step-line" id="line-1"></div>
+                    <div class="step-item">
+                        <div class="step-circle" id="step-2">2</div>
+                        <span class="step-label">Extract</span>
+                    </div>
+                    <div class="step-line" id="line-2"></div>
+                    <div class="step-item">
+                        <div class="step-circle" id="step-3">3</div>
+                        <span class="step-label">Explain</span>
+                    </div>
+                    <div class="step-line" id="line-3"></div>
+                    <div class="step-item">
+                        <div class="step-circle" id="step-4">4</div>
+                        <span class="step-label">Listen</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <!-- ── STEP 1: UPLOAD ── -->
+            <section id="upload-section" style="margin-bottom:1.5rem;">
+                <div class="config-row">
+                    <!-- Upload Zone -->
+                    <div>
+                        <p
+                            style="font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">
+                            📤 Step 1 — Upload Prescription
+                        </p>
+                        <div class="upload-zone" id="upload-zone">
+                            <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)" />
+                            <span class="upload-icon">📋</span>
+                            <p style="font-size:1rem;color:var(--light);font-weight:600;margin-bottom:0.4rem;">
+                                Drop your prescription here
+                            </p>
+                            <p style="font-size:0.85rem;">or click to browse · JPG, PNG, WEBP</p>
+                        </div>
+                    </div>
+
+                    <!-- Image Preview -->
+                    <div>
+                        <p
+                            style="font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">
+                            🖼️ Preview
+                        </p>
+                        <div id="preview-placeholder" class="result-panel"
+                            style="display:flex;align-items:center;justify-content:center;min-height:160px;">
+                            <div class="empty-state">
+                                <span>🖼️</span>
+                                <span>Image preview appears here</span>
+                            </div>
+                        </div>
+                        <div id="image-preview-container" class="image-preview-container">
+                            <div class="image-preview-wrap">
+                                <img id="preview-img" src="" alt="Prescription Preview" />
+                                <div class="image-preview-overlay">
+                                    <button class="btn btn-sm btn-ghost" onclick="clearImage()"
+                                        title="Remove image">✕</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OCR Action -->
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btn-ocr" onclick="runOCR()" disabled>
+                        🔍 Extract Text (OCR)
+                    </button>
+                    <button class="btn btn-secondary" id="btn-explain" onclick="runExplain()" disabled>
+                        🤖 Explain with AI
+                    </button>
+                    <button class="btn btn-gold" id="btn-tts" onclick="runTTS()" disabled>
+                        🔊 Speak It
+                    </button>
+                </div>
+            </section>
+
+            <!-- ── RESULTS GRID ── -->
+            <div class="results-grid">
+
+                <!-- OCR Result -->
+                <div id="ocr-section">
+                    <div class="result-panel" id="ocr-panel">
+                        <div class="result-panel-header">
+                            <span class="result-panel-title">
+                                🔍 Extracted Text
+                                <span class="badge badge-emerald" id="ocr-badge" style="display:none;">OCR</span>
+                            </span>
+                            <div style="display:flex;gap:0.5rem;align-items:center;">
+                                <div class="spinner" id="ocr-spinner" style="display:none;"></div>
+                                <button class="copy-btn" id="btn-copy-ocr" onclick="copyText('ocr-text')"
+                                    style="display:none;" title="Copy text">📋 Copy</button>
+                            </div>
+                        </div>
+                        <div class="result-panel-body" id="ocr-text">
+                            <div class="empty-state">
+                                <span>📝</span>
+                                <span>OCR text will appear here after extraction</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Explanation -->
+                <div id="explain-section">
+                    <div class="result-panel" id="explain-panel">
+                        <div class="result-panel-header">
+                            <span class="result-panel-title">
+                                🤖 AI Explanation
+                                <span id="lang-badge" class="badge badge-gold" style="display:none;"></span>
+                            </span>
+                            <div style="display:flex;gap:0.5rem;align-items:center;">
+                                <div class="spinner" id="explain-spinner" style="display:none;"></div>
+                                <button class="copy-btn" id="btn-copy-explain" onclick="copyText('explain-text')"
+                                    style="display:none;" title="Copy explanation">📋 Copy</button>
+                            </div>
+                        </div>
+                        <div class="result-panel-body" id="explain-text">
+                            <div class="empty-state">
+                                <span>🧠</span>
+                                <span>AI explanation will appear here</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ── STEP 4: Voice Output ── -->
+            <div id="tts-section" style="margin-top:1.5rem; display:none;">
+                <div class="result-panel has-content">
+                    <div class="result-panel-header">
+                        <span class="result-panel-title">🔊 Voice Output</span>
+                        <div class="spinner" id="tts-spinner" style="display:none;"></div>
+                    </div>
+                    <div class="audio-player-wrap">
+                        <span style="font-size:1.5rem;">🔊</span>
+                        <audio id="audio-player" controls style="flex:1;"></audio>
+                        <button class="btn btn-sm btn-secondary" onclick="runTTS()">↺ Re-generate</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer">
+                <span>⚠️</span>
+                <span>This tool is for informational and educational purposes only. Always consult your doctor,
+                    pharmacist, or healthcare provider for medical advice.</span>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

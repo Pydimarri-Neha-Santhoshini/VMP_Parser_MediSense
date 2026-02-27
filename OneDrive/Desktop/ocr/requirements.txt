@@ -1,0 +1,8 @@
+flask
+flask-cors
+pytesseract
+Pillow
+numpy
+google-generativeai
+gTTS
+python-dotenv
